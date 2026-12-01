@@ -1,9 +1,9 @@
-using System.Buffers.Binary;
 using System.IO.Abstractions;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Metadata;
 using TruePath;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Checks image files against TypeSafe's per-image upload requirements without modifying them.</summary>
 /// <remarks>Inspects actual contents independently of the filename. Request body size, processed-image
@@ -54,66 +54,51 @@ public sealed class ImageValidator
         if (length > MaximumFileSizeBytes)
             return new InvalidImageResult([new ImageSizeExceededError(MaximumFileSizeBytes)]);
 
+        
         var bytes = new byte[checked((int) length)];
         input.ReadExactly(bytes);
-        using var data = SKData.CreateCopy(bytes);
-        using var codec = SKCodec.Create(data);
-        if (codec is null)
-            return new InvalidImageResult([new NotASupportedImageError()]);
-
-        var format = codec.EncodedFormat switch
+        Image image;
+        try
         {
-            SKEncodedImageFormat.Png => "png",
-            SKEncodedImageFormat.Jpeg => "jpg",
+            image = Image.Load(bytes);
+        }
+        catch (ImageException e)
+        {
+            return new InvalidImageResult([e.Message]);
+        }
+
+        using var decoded = image;
+        var format = decoded.Metadata.SourceFormat switch
+        {
+            ImageFormat.Png => "png",
+            ImageFormat.Jpeg => "jpg",
             _ => null
         };
-        var info = codec.Info;
+        
         if (format is null)
             return new InvalidImageResult([new NotASupportedImageError()]);
 
         var errors = new List<ImageValidationError>();
 
         
-        errors.AddRange(ImageDimensionError.GetErrors(info, MinimumDimension, MaximumDimension));
+        errors.AddRange(ImageDimensionError.GetErrors(decoded.Width, decoded.Height, MinimumDimension, MaximumDimension));
         
         // Per-axis bounds also enforce the documented total-pixel bounds.
-        if (format == "png")
-            ValidatePngChunks(bytes, errors);
-        if (codec.EncodedOrigin != SKEncodedOrigin.TopLeft)
-            errors.Add("Apply EXIF orientation to the pixels and reset orientation before uploading.");
-
-        // Do not allocate a decoded bitmap for oversized dimensions or known-invalid files.
-        if (errors.Count == 0)
-        {
-            using var bitmap = new SKBitmap(info.Width, info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-            if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
-                errors.Add("Image data is damaged, incomplete, or cannot be fully decoded.");
-        }
+        if (decoded.Metadata.SourceFormat == ImageFormat.Png)
+            ValidateStillPng(decoded, errors);
         
-        return errors.Count > 0 ? new InvalidImageResult(errors.ToArray()) : new ValidImageResult(format, info.Width, info.Height, length,bytes);
+        if (decoded.Metadata.Orientation != ExifOrientation.TopLeft)
+            errors.Add("Apply EXIF orientation to the pixels and reset orientation before uploading.");
+        
+        return errors.Count > 0 ? new InvalidImageResult(errors.ToArray()) : new ValidImageResult(format, decoded.Width, decoded.Height, length, bytes);
     }
 
-    /// <summary>Walks PNG chunks to reject animation even when a decoder exposes only its default image.</summary>
-    private static void ValidatePngChunks(ReadOnlySpan<byte> bytes, List<ImageValidationError> errors)
+    /// <summary>Rejects PNG animations, including single-frame APNGs.</summary>
+    /// <param name="image">The decoded PNG.</param>
+    /// <param name="errors">The validation errors to append to.</param>
+    private static void ValidateStillPng(Image image, List<ImageValidationError> errors)
     {
-        var offset = 8; // PNG signature; format identification has already succeeded.
-        while (bytes.Length - offset >= 12)
-        {
-            var size = BinaryPrimitives.ReadUInt32BigEndian(bytes.Slice(offset, 4));
-            if (size > (uint) (bytes.Length - offset - 12))
-                break;
-            var type = bytes.Slice(offset + 4, 4);
-            if (type.SequenceEqual("acTL"u8))
-            {
-                errors.Add("Animated PNG (APNG) images are not supported; export a still frame.");
-                return;
-            }
-
-            if (type.SequenceEqual("IEND"u8) && size == 0)
-                return;
-            offset += checked((int) size + 12);
-        }
-
-        errors.Add("PNG data is incomplete or contains an invalid chunk length.");
+        if (image.IsAnimated)
+            errors.Add("Animated PNG (APNG) images are not supported; export a still frame.");
     }
 }

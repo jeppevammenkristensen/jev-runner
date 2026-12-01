@@ -3,7 +3,7 @@ using JRK.JevRunner.Infrastructure;
 using JRK.JevRunner.Requests;
 using TruePath;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Prepares image files for asset-backed state, optionally resizing them before registration.</summary>
 public static class AssetImageExtensions

@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Describes whether proportional scaling can address the latest image validation failures.</summary>
 public enum ImageSuggestedScaling

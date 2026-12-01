@@ -1,6 +1,6 @@
 ﻿using JRK.JevRunner.Responses;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Supplies either one bounding-box answer or a collection of answers for image annotation.</summary>
 /// <remarks>Collections must support repeated enumeration for validation and drawing.</remarks>

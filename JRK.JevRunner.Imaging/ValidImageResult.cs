@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Contains detected image properties and encoded bytes after local validation succeeds.</summary>
 /// <remarks>Local validation does not guarantee API acceptance or check request-wide limits.</remarks>

@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Contains local image validation failures and a dimension-based scaling suggestion.</summary>
 /// <param name="Errors">The failures found by the local validation checks.</param>

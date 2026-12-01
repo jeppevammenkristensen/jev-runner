@@ -3,10 +3,11 @@ using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Threading;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Infrastructure;
 using JRK.JevRunner.Requests;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
 using Xunit;
 
@@ -21,10 +22,10 @@ public class AssetImageExtensionsTest
     /// <param name="format">The format encoded in the source fixture.</param>
     /// <param name="expectedFormat">The detected format expected in the registered asset.</param>
     [Theory]
-    [InlineData(SKEncodedImageFormat.Jpeg, "jpg")]
-    [InlineData(SKEncodedImageFormat.Png, "png")]
+    [InlineData(ImageFormat.Jpeg, "jpg")]
+    [InlineData(ImageFormat.Png, "png")]
     public void AddImageAssetWithAutoAdjustment_ValidImage_PreservesBytesAndFormat(
-        SKEncodedImageFormat format, string expectedFormat)
+        ImageFormat format, string expectedFormat)
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/mock-images/source.image");
@@ -61,7 +62,7 @@ public class AssetImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/mock-images/source.jpg");
-        var original = CreateImage(SKEncodedImageFormat.Jpeg, width, height);
+        var original = CreateImage(ImageFormat.Jpeg, width, height);
         fs.AddFile(path.ToString(), new MockFileData(original));
         var state = new AssetState();
 
@@ -76,7 +77,7 @@ public class AssetImageExtensionsTest
         Assert.Equal("png", asset.Format);
         var bytes = ReadBytes(asset);
         Assert.Equal(new byte[] {137, 80, 78, 71, 13, 10, 26, 10}, bytes[..8]);
-        using var image = SKBitmap.Decode(bytes);
+        using var image = Image.Load(bytes);
         Assert.Equal(expectedWidth, image.Width);
         Assert.Equal(expectedHeight, image.Height);
         Assert.Equal(original, path.ReadAllBytes(fs));
@@ -94,7 +95,7 @@ public class AssetImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/mock-images/source.png");
-        var bytes = opposingDimensions ? CreateImage(SKEncodedImageFormat.Png, 100, 2000) : new byte[] {1, 2, 3};
+        var bytes = opposingDimensions ? CreateImage(ImageFormat.Png, 100, 2000) : new byte[] {1, 2, 3};
         fs.AddFile(path.ToString(), new MockFileData(bytes));
         var state = new AssetState();
 
@@ -112,7 +113,7 @@ public class AssetImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/mock-images/source.png");
-        fs.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png, 280, 280)));
+        fs.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png, 280, 280)));
         var state = new AssetState();
 
         Assert.ThrowsAny<OperationCanceledException>(() => state.AddImageAssetWithAutoAdjustment(
@@ -151,12 +152,11 @@ public class AssetImageExtensionsTest
     }
 
     /// <summary>Encodes a source fixture in memory without touching the physical file system.</summary>
-    private static byte[] CreateImage(SKEncodedImageFormat format, int width, int height)
+    private static byte[] CreateImage(ImageFormat format, int width, int height)
     {
-        using var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(SKColors.White);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(format, 100);
-        return data.ToArray();
+        using var image = new Image<Rgba32>(width, height, Colors.White);
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageEncoder.Create(format));
+        return stream.ToArray();
     }
 }

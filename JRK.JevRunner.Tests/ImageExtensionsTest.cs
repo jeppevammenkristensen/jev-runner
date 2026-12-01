@@ -3,10 +3,11 @@ using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Threading;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Infrastructure;
 using JRK.JevRunner.Requests;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
 using Xunit;
 
@@ -23,10 +24,10 @@ public class ImageExtensionsTest
     /// <param name="format">The format encoded in the source fixture.</param>
     /// <param name="expectedFormat">The format reported by the prepared asset.</param>
     [Theory]
-    [InlineData(SKEncodedImageFormat.Jpeg, "jpg")]
-    [InlineData(SKEncodedImageFormat.Png, "png")]
+    [InlineData(ImageFormat.Jpeg, "jpg")]
+    [InlineData(ImageFormat.Png, "png")]
     public void CreateAssetWithAdjustments_ValidImage_PreservesBytesFormatAndReferences(
-        SKEncodedImageFormat format, string expectedFormat)
+        ImageFormat format, string expectedFormat)
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.image");
@@ -65,7 +66,7 @@ public class ImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.jpg");
-        var original = CreateImage(SKEncodedImageFormat.Jpeg, width, height);
+        var original = CreateImage(ImageFormat.Jpeg, width, height);
         fs.AddFile(path.Value, new MockFileData(original));
 
         StateReference stateReference = "photo";
@@ -82,7 +83,7 @@ public class ImageExtensionsTest
         Assert.Equal("png", image.Format);
         var bytes = result.Asset.ReadAsBytes();
         Assert.Equal(new byte[] {137, 80, 78, 71, 13, 10, 26, 10}, bytes[..8]);
-        using var bitmap = SKBitmap.Decode(bytes);
+        using var bitmap = Image.Load(bytes);
         Assert.Equal(expectedWidth, bitmap.Width);
         Assert.Equal(expectedHeight, bitmap.Height);
         Assert.Equal(original, path.ReadAllBytes(fs));
@@ -102,7 +103,7 @@ public class ImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        fs.AddFile(path.Value, new MockFileData(CreateImage(SKEncodedImageFormat.Png, size, size)));
+        fs.AddFile(path.Value, new MockFileData(CreateImage(ImageFormat.Png, size, size)));
 
         var result = path.CreateAssetWithAdjustments("photo", assetName, TestContext.Current.CancellationToken, fs);
 
@@ -125,7 +126,7 @@ public class ImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        var bytes = opposingDimensions ? CreateImage(SKEncodedImageFormat.Png, 100, 2000) : new byte[] {1, 2, 3};
+        var bytes = opposingDimensions ? CreateImage(ImageFormat.Png, 100, 2000) : new byte[] {1, 2, 3};
         fs.AddFile(path.Value, new MockFileData(bytes));
 
         Assert.Throws<InvalidOperationException>(() =>
@@ -143,7 +144,7 @@ public class ImageExtensionsTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        fs.AddFile(path.Value, new MockFileData(CreateImage(SKEncodedImageFormat.Png, 280, 280)));
+        fs.AddFile(path.Value, new MockFileData(CreateImage(ImageFormat.Png, 280, 280)));
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
             path.CreateAssetWithAdjustments("photo", "image-id", new CancellationToken(true), fs));
@@ -171,12 +172,11 @@ public class ImageExtensionsTest
     /// <param name="width">The fixture width in pixels.</param>
     /// <param name="height">The fixture height in pixels.</param>
     /// <returns>The encoded fixture bytes.</returns>
-    private static byte[] CreateImage(SKEncodedImageFormat format, int width, int height)
+    private static byte[] CreateImage(ImageFormat format, int width, int height)
     {
-        using var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(SKColors.White);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(format, 100);
-        return data.ToArray();
+        using var image = new Image<Rgba32>(width, height, Colors.White);
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageEncoder.Create(format));
+        return stream.ToArray();
     }
 }

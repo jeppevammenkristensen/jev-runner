@@ -3,12 +3,12 @@ using AutoSpectre;
 using Dumpify;
 using FileBasedApp.Toolkit;
 using JRK.JevRunner.Annotation;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Infrastructure;
 using JRK.JevRunner.Requests;
 using JRK.JevRunner.Responses;
 using Playground;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
 using JRK.JevRunner;
 using Spectre.Console;
 using TruePath;
@@ -36,7 +36,7 @@ foreach (var responseAnswer in response.Response.Answers)
 var boxAnswers = response.Response.Answers.Select(x => x.Answer).OnlyBoxAnswer().Where(x => x.Confidence.Value >= 0.65);
 
 var rendered = new BoxRenderer()
-    .DrawBox(imagePath, boxAnswers, SKColors.Green);
+    .DrawBox(imagePath, boxAnswers, Colors.Green);
 
 var outputPng = imagePath / ".." / "output3.png";
 await outputPng.WriteAllBytesAsync(rendered, CancellationToken.None);

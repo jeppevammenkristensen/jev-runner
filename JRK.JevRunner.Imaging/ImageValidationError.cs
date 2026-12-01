@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Represents either a structured dimension violation or a general image validation message.</summary>
 public union ImageValidationError(ImageDimensionError, NotASupportedImageError,ImageSizeExceededError,string)

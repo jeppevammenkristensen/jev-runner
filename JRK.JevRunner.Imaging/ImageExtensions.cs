@@ -3,7 +3,7 @@ using JRK.JevRunner.Annotation;
 using JRK.JevRunner.Requests;
 using TruePath;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>
 /// Prepares file-backed or resized image assets for later registration in request state.

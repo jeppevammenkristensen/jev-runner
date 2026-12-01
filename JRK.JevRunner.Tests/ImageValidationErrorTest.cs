@@ -1,6 +1,5 @@
 using System.Linq;
-using JRK.JevRunner.Image;
-using SkiaSharp;
+using JRK.JevRunner.Imaging;
 using Xunit;
 
 namespace JRK.JevRunner.Tests;
@@ -17,7 +16,7 @@ public class ImageDimensionErrorTest
     public void GetErrors_OutsideBounds_ReturnsTypedError(int width, int height, ImageDimension dimension,
         ImageDimensionViolation violation, int limit, int actual)
     {
-        var error = Assert.Single(ImageDimensionError.GetErrors(new SKImageInfo(width, height), 280, 1568));
+        var error = Assert.Single(ImageDimensionError.GetErrors(width, height, 280, 1568));
         Assert.True(error is ImageDimensionError);
         if (error is ImageDimensionError details)
             Assert.Equal(new ImageDimensionError(dimension, violation, limit, actual), details);
@@ -31,7 +30,7 @@ public class ImageDimensionErrorTest
     [InlineData(1568, 280)]
     [InlineData(500, 500)]
     public void GetErrors_WithinBounds_ReturnsNoErrors(int width, int height) =>
-        Assert.Empty(ImageDimensionError.GetErrors(new SKImageInfo(width, height), 280, 1568));
+        Assert.Empty(ImageDimensionError.GetErrors(width, height, 280, 1568));
 
     /// <summary>Width and height violations are both returned, in deterministic order.</summary>
     [Theory]
@@ -40,7 +39,7 @@ public class ImageDimensionErrorTest
     [InlineData(100, 2000)]
     public void GetErrors_BothAxesInvalid_ReturnsWidthThenHeight(int width, int height)
     {
-        var errors = ImageDimensionError.GetErrors(new SKImageInfo(width, height), 280, 1568).ToArray();
+        var errors = ImageDimensionError.GetErrors(width, height, 280, 1568).ToArray();
         Assert.Equal(2, errors.Length);
         Assert.True(errors[0] is ImageDimensionError { Dimension: ImageDimension.Width });
         Assert.True(errors[1] is ImageDimensionError { Dimension: ImageDimension.Height });
@@ -50,7 +49,7 @@ public class ImageDimensionErrorTest
     [Fact]
     public void GetErrors_CustomBounds_UsesSuppliedLimits()
     {
-        var errors = ImageDimensionError.GetErrors(new SKImageInfo(99, 901), 100, 900).ToArray();
+        var errors = ImageDimensionError.GetErrors(99, 901, 100, 900).ToArray();
         Assert.Equal(2, errors.Length);
         Assert.True(errors[0] is ImageDimensionError { Limit: 100, Actual: 99 });
         Assert.True(errors[1] is ImageDimensionError { Limit: 900, Actual: 901 });
