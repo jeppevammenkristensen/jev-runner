@@ -17,8 +17,8 @@ using static JRK.JevRunner.Annotation.QuestionDefinition;
 var connector = new Connector().Prompt();
 var jevRunner = connector.GetRunner();
 
-var imagePath = Environment.SpecialFolder.UserProfile.GetSpecialFolder() / "Pictures" / "Billede1.jpg";
-var imagePath2 = Environment.SpecialFolder.UserProfile.GetSpecialFolder() / "Pictures" / "IMG_0321.jpg";
+var imagePath = Environment.SpecialFolder.UserProfile.GetSpecialFolder() / "Pictures" / "output3.png";
+var imagePath2 = Environment.SpecialFolder.UserProfile.GetSpecialFolder() / "Pictures" / "Test.jpg";
 
 var jevQuery =
     new JevQuery(new FileData("Some.txt", "bla bla bla"), imagePath, imagePath2);
@@ -33,12 +33,12 @@ foreach (var responseAnswer in response.Response.Answers)
     responseAnswer.Answer.Value.Dump();
 }
 
-var boxAnswers = response.Response.Answers.Select(x => x.Answer).OnlyBoxAnswer().Where(x => x.Confidence.Value >= 0.65);
+var boxAnswers = response.Response.Answers.Select(x => x.Answer).OnlyBoxAnswer().Where(x => x.Confidence.Value >= 0.28);
 
 var rendered = new BoxRenderer()
-    .DrawBox(imagePath, boxAnswers, Colors.Green);
+    .DrawBox(imagePath2, boxAnswers, Colors.Green);
 
-var outputPng = imagePath / ".." / "output3.png";
+var outputPng = imagePath2 / ".." / (imagePath2.GetFilenameWithoutExtension() + "_mod" + imagePath.GetExtensionWithDot());
 await outputPng.WriteAllBytesAsync(rendered, CancellationToken.None);
 
 return;
@@ -106,8 +106,6 @@ public partial class JevQuery : IJevQueryProcessRequestBeforeExecution
         Photo2 = photo2.CreateAssetWithAdjustments("Photo2", null);
         State = state;
 
-        var fooBar = "Happy";
-
         HasBeard = NoulInterpolated($"{Photo2} has a person in it");
         // FindPerson = new GenericBoxQuestionDefinition<FormattableString>($"Find the head in the {Photo} ");
         // FindMustache = new GenericBoxQuestionDefinition<FormattableString>($"Find the mustache in the {Photo}");
@@ -125,13 +123,18 @@ public partial class JevQuery : IJevQueryProcessRequestBeforeExecution
             "The text conveys meaningful information rather than filler or placeholder content.",
             "The text is clear and understandable.",
             "The text provides specific, useful details.");
+
+        FindPerson = BoxInterpolated($"The visible face of a person in {Photo2} with hair, ears beard");
+        TextOnTShirt = BoxInterpolated($"Find a word or sentence of text on a tshirt {Photo2}");
     }
+
+    public GenericBoxQuestionDefinition<FormattableString> TextOnTShirt { get; set; }
 
     public AssetAndStateReference Photo2 { get; set; }
 
     // public GenericBoxQuestionDefinition<FormattableString> FindMustache { get; set; }
     //
-    // public GenericBoxQuestionDefinition<FormattableString> FindPerson { get; private set; }
+     public GenericBoxQuestionDefinition<FormattableString> FindPerson { get; private set; }
 
     private FileData State { get; }
     public GenericNoulQuestionDefinition<FormattableString> HasBeard { get; }

@@ -1,7 +1,9 @@
-# JRK.JevRunner.Image
+# JRK.JevRunner.Imaging
 
-Optional SkiaSharp helpers for images used with Jev. The core client does not depend
-on this project.
+Optional image validation, resizing, and bounding-box rendering for Jev. The package
+uses [Meziantou.Framework.Imaging](https://www.nuget.org/packages/Meziantou.Framework.Imaging)
+and no longer depends on SkiaSharp or its native assets. The core client does not
+depend on this package.
 
 Targets .NET 11 and uses preview C# unions for image validation results, errors,
 and `AppliedBox`.
@@ -9,13 +11,16 @@ and `AppliedBox`.
 ## Installation and tooling
 
 ```shell
-dotnet add package JRK.JevRunner.Image
+dotnet add package JRK.JevRunner.Imaging
 ```
+
+**Migration:** Replace the `JRK.JevRunner.Image` package reference and namespace
+with `JRK.JevRunner.Imaging`.
 
 The package depends on JRK.JevRunner, which in turn depends on
 JRK.JevRunner.Analyzers for the JEV100 and JEV101 diagnostics and code fixes.
 No separate analyzer installation is needed;
-the Image package does not bundle duplicate tooling assemblies or add runtime
+the Imaging package does not bundle duplicate tooling assemblies or add runtime
 dependencies for them. See the [analyzer documentation](../JRK.JevRunner.Analyzers/README.md).
 
 For repository development, this project explicitly references the analyzer and
@@ -24,7 +29,7 @@ code-fix projects because analyzer project references are not transitive.
 ## Validate an image before uploading
 
 ```csharp
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using TruePath;
 
 var path = AbsolutePath.Create(@"C:\images\photo.jpg");
@@ -81,7 +86,7 @@ See the [current API requirements](https://docs.typesafe.ai/images#limits).
 `ImageDimensionError` with `Dimension`, `Violation`, `Limit`, and `Actual`,
 `NotASupportedImageError`, `ImageSizeExceededError`, or a string for other failures.
 Use `GetErrorMessage()` to obtain a message from any case.
-`ImageDimensionError.GetErrors(info, minimum, maximum)` can also
+`ImageDimensionError.GetErrors(width, height, minimum, maximum)` can also
 check dimensions independently, returning width violations before height violations.
 
 `InvalidImageResult.SuggestedScaling` belongs to that result, not the validator. It reports
@@ -89,8 +94,8 @@ check dimensions independently, returning width violations before height violati
 `ToHigh`, and `ScalingNotPossible` when both occur. `None` means **no dimension
 errors**, not necessarily a valid image. Non-dimension errors do not affect the
 suggestion, and aspect-ratio feasibility is not checked. Always inspect `IsValid`
-and revalidate resized output: out-of-range images have not undergone full pixel
-decoding, and scaling can leave the other side outside the allowed range.
+and revalidate resized output: scaling can leave the other side outside the
+allowed range.
 
 ## Upscale or downscale an image
 
@@ -133,7 +138,7 @@ Populate `AssetState` before constructing the request or executing a generated q
 ## Validate and add an image asset
 
 ```csharp
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Requests;
 using TruePath;
 
@@ -210,18 +215,19 @@ the request, reuses identical registrations, and rejects conflicts. See
 ## Draw a Box answer
 
 ```csharp
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using TruePath;
 
 var box = response.GetRequiredBoxAnswer("Find_Head");
 var renderer = new BoxRenderer();
-byte[] png = renderer.DrawBox(
+byte[] annotatedJpeg = renderer.DrawBox(
     AbsolutePath.Create(@"C:\images\photo.jpg"), box);
 ```
 
-`DrawBox` returns PNG bytes without saving or overwriting any file. It preserves
-the image dimensions and draws a red, three-pixel outline by default. Supply
-`color: SKColors.Blue` and/or `strokeWidth: 5` to customize it (with `using SkiaSharp;`).
+`DrawBox` returns encoded bytes without saving or overwriting any file. It preserves
+the image dimensions and retains the format for PNG and JPEG inputs. It draws a red,
+three-pixel outline by default. To customize it, pass an `Rgba32` color such as
+`color: Colors.Blue` (from `Meziantou.Framework.Imaging`) or set `strokeWidth: 5`.
 The stroke is centered on the box edges and clipped at image boundaries.
 
 ## Draw multiple Box answers
@@ -231,22 +237,22 @@ an `IEnumerable<BoxAnswer>`. All boxes use the same color and stroke width:
 
 ```csharp
 using JRK.JevRunner.Responses;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
 
 var boxes = new List<BoxAnswer>
 {
     response.GetRequiredBoxAnswer("Head"),
     response.GetRequiredBoxAnswer("Glasses")
 };
-byte[] png = renderer.DrawBox(
+byte[] annotatedJpeg = renderer.DrawBox(
     AbsolutePath.Create(@"C:\images\photo.jpg"), boxes,
-    color: SKColors.Green, strokeWidth: 4);
+    color: Colors.Green, strokeWidth: 4);
 ```
 
 Generated query response properties also return `BoxAnswer`, so they can be passed
 directly or collected into the list. Supply a repeatable collection such as an array
 or list: rendering enumerates the boxes once for validation and again for drawing.
-An empty collection returns the source image re-encoded as PNG without outlines.
+An empty collection re-encodes the source image without outlines.
 
 ## Coordinates and file access
 
@@ -256,6 +262,3 @@ zero and one, with `Top < Bottom` and `Left < Right`. Confidence does not gate
 rendering; check target presence and confidence in your application first.
 
 Pass an `IFileSystem` to the renderer constructor for injectable file access.
-Native SkiaSharp assets for Windows and macOS arrive with SkiaSharp; this project
-also references `SkiaSharp.NativeAssets.Linux.NoDependencies` for supported Linux
-targets.
