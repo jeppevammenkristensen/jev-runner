@@ -1,5 +1,5 @@
 ﻿using JRK.JevRunner.Annotation;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using TruePath;
 
 namespace FileImageAnalyzer;
