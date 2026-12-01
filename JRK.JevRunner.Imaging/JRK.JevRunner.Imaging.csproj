@@ -6,7 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>true</IsPackable>
-        <PackageId>JRK.JevRunner.Image</PackageId>
+        <PackageId>JRK.JevRunner.Imaging</PackageId>
         <Title>JRK JevRunner Image</Title>
         <Authors>Jeppe Roi Kristensen</Authors>
         <Description>Optional SkiaSharp image helpers for JRK.JevRunner. Validate image files, proportionally upscale or downscale them, and render normalized Jev bounding-box answers without modifying source files.</Description>
@@ -17,8 +17,12 @@
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageIcon>Runner-Icon.png</PackageIcon>
-        <PackageReleaseNotes>Aligned with the core JRK.JevRunner release. No changes to image-specific APIs.</PackageReleaseNotes>
+        <PackageReleaseNotes>
+            Replace Image processor with Manitou.Image
+            Renamed namespace to JRK.JevRunner.Imaging
+        </PackageReleaseNotes>
         <LangVersion>preview</LangVersion>
+        <RootNamespace>JRK.JevRunner.Imaging</RootNamespace>
     </PropertyGroup>
 
     <ItemGroup>
@@ -28,13 +32,16 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="SkiaSharp" Version="4.156.0-preview.1.26512.10" />
-      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.0-preview.1.26512.10" />
+      
       <ProjectReference Include="..\JRK.JevRunner\JRK.JevRunner.csproj" PrivateAssets="none" />
       <ProjectReference Include="..\JRK.JevRunner.Analyzers\JRK.JevRunner.Analyzers.csproj"
                         OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
       <ProjectReference Include="..\JRK.JevRunner.Analyzers.CodeFixes\JRK.JevRunner.Analyzers.CodeFixes.csproj"
                         ReferenceOutputAssembly="false" PrivateAssets="all" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Meziantou.Framework.Imaging" Version="1.2.20" />
     </ItemGroup>
 
 </Project>

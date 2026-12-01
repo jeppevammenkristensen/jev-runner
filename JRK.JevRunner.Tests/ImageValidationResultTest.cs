@@ -1,5 +1,5 @@
 using System;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using Xunit;
 
 namespace JRK.JevRunner.Tests;

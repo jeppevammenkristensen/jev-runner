@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>
 /// An error signaling that the maximum file size has been execeeded

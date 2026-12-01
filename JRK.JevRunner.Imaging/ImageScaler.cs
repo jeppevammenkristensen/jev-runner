@@ -1,8 +1,10 @@
 using System.IO.Abstractions;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
+using ResizeOptions = Meziantou.Framework.Imaging.ResizeOptions;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Scales images proportionally in one direction and returns PNG bytes without changing source files.</summary>
 /// <remarks>These operations do not validate API requirements, crop, pad, or apply EXIF orientation.
@@ -53,20 +55,23 @@ public sealed class ImageScaler
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(target);
         using var input = filePath.OpenRead(_fileSystem);
-        using var source = SKBitmap.Decode(input)
-                           ?? throw new InvalidDataException("The source file could not be decoded as an image.");
-        var side = upscale ? Math.Min(source.Width, source.Height) : Math.Max(source.Width, source.Height);
+        using var image = Decode(input);
+        
+        var side = upscale ? Math.Min(image.Width, image.Height) : Math.Max(image.Width, image.Height);
         var needsScaling = upscale ? side < target : side > target;
         if (!needsScaling)
-            return Encode(source);
+            return Encode(image);
 
-        var width = ScaleDimension(source.Width, target, side, upscale);
-        var height = ScaleDimension(source.Height, target, side, upscale);
-        using var resized = source.Resize(
-                                new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul),
-                                new SKSamplingOptions(SKCubicResampler.Mitchell))
-                            ?? throw new InvalidOperationException("The image could not be resized.");
-        return Encode(resized);
+        var width = ScaleDimension(image.Width, target, side, upscale);
+        var height = ScaleDimension(image.Height, target, side, upscale);
+        
+        image.Resize(new ResizeOptions(width, height)
+        {
+            Mode = ResizeMode.Stretch,
+            Filter = ResamplingFilter.MitchellNetravali
+        });
+        
+        return Encode(image);
     }
 
     /// <summary>Uses exact rational arithmetic to round in the scaling direction without floating-point drift.</summary>
@@ -77,12 +82,26 @@ public sealed class ImageScaler
         return checked((int) Math.Max(1, rounded));
     }
 
-    /// <summary>Encodes an image as PNG, including when no resizing was needed.</summary>
-    private static byte[] Encode(SKBitmap bitmap)
+    /// <summary>Decodes the source and translates image errors without masking file I/O errors.</summary>
+    /// <param name="input">The open source stream.</param>
+    private static Image Decode(Stream input)
     {
-        using var image = SKImage.FromBitmap(bitmap);
-        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100)
-                            ?? throw new InvalidOperationException("The image could not be encoded as PNG.");
-        return encoded.ToArray();
+        try
+        {
+            return Image.Load(input);
+        }
+        catch (ImageException exception)
+        {
+            throw new InvalidDataException("The source file could not be decoded as an image.", exception);
+        }
+    }
+
+    /// <summary>Encodes an image as PNG, including when no resizing was needed.</summary>
+    /// <param name="image">The image to encode.</param>
+    private static byte[] Encode(Image image)
+    {
+        using var output = new MemoryStream();
+        image.Save(output, new PngEncoder());
+        return output.ToArray();
     }
 }

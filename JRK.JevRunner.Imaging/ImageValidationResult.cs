@@ -1,6 +1,6 @@
 using TruePath;
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Represents either a locally valid image with its bytes or validation failures.</summary>
 /// <remarks>Pattern-match the result to access image metadata or errors and scaling suggestions.</remarks>

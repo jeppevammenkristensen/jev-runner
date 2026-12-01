@@ -1,4 +1,4 @@
-﻿namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Identifies the image axis checked against a dimension limit.</summary>
 public enum ImageDimension

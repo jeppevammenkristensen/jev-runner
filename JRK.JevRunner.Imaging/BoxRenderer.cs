@@ -1,8 +1,11 @@
 using System.IO.Abstractions;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Drawing;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
+// ReSharper disable AccessToDisposedClosure
 
-namespace JRK.JevRunner.Image;
+namespace JRK.JevRunner.Imaging;
 
 /// <summary>Draws Jev bounding boxes on images and returns the annotated images as PNG bytes.</summary>
 public sealed class BoxRenderer
@@ -38,7 +41,7 @@ public sealed class BoxRenderer
     /// <exception cref="ArgumentOutOfRangeException">Edges are not finite fractions between zero and one,
     /// are not ordered, or the stroke width is not positive and finite.</exception>
     /// <exception cref="InvalidDataException">The source cannot be decoded as an image.</exception>
-    public byte[] DrawBox(AbsolutePath filePath, AppliedBox boxAnswer, SKColor? color = null, float strokeWidth = 3f)
+    public byte[] DrawBox(AbsolutePath filePath, AppliedBox boxAnswer, Rgba32? color = null, float strokeWidth = 3f)
     {
 #pragma warning disable CA2264
         ArgumentNullException.ThrowIfNull(boxAnswer);
@@ -47,37 +50,39 @@ public sealed class BoxRenderer
         ValidateBox(boxAnswer);
         if (!float.IsFinite(strokeWidth) || strokeWidth <= 0)
             throw new ArgumentOutOfRangeException(nameof(strokeWidth), "Stroke width must be positive and finite.");
-
+        
         using var input = filePath.OpenRead(_fileSystem);
-        using var source = SKBitmap.Decode(input)
-            ?? throw new InvalidDataException("The source file could not be decoded as an image.");
-        using var bitmap = new SKBitmap(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using (var canvas = new SKCanvas(bitmap))
+        var pen = new Pen(color ?? Colors.Red, strokeWidth);
+        
+        using var image = Image.Load(input);
+        var frame = image.Frames[0];
+
+        frame.Draw(canvas =>
         {
-            canvas.Clear(SKColors.Transparent);
-            canvas.DrawBitmap(source, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
-            using var paint = new SKPaint
+            foreach (var box in boxAnswer.GetAll())
             {
-                Color = color ?? SKColors.Red,
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = strokeWidth,
-                IsAntialias = true
-            };
-
-            foreach (var answer in boxAnswer.GetAll())
-            {
-                canvas.DrawRect(new SKRect(
-                    (float)(answer.Left * source.Width),
-                    (float)(answer.Top * source.Height),
-                    (float)(answer.Right * source.Width),
-                    (float)(answer.Bottom * source.Height)), paint);
+                var rectangle = RectangleD.FromLTRB(
+                    box.Left * image.Width, box.Top * image.Height, box.Right * image.Width, box.Bottom * frame.Height);
+                canvas.StrokeRectangle(pen, rectangle);
             }
-        }
+        });
+        
+        return GenerateBytesFromFrame(filePath, image, frame);
+    }
 
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100)
-            ?? throw new InvalidOperationException("The annotated image could not be encoded as PNG.");
-        return data.ToArray();
+    private static byte[] GenerateBytesFromFrame(AbsolutePath filePath, Image image,ImageFrame frame)
+    {
+        using var output = new MemoryStream();
+
+        var encoder = image.Metadata.SourceFormat switch
+        {
+            ImageFormat.Png => new PngEncoder(),
+            ImageFormat.Jpeg => new JpegEncoder(),
+            _ => ImageEncoder.FromFileExtension(filePath.GetExtensionWithDot())
+        };
+       
+        frame.Save(output, encoder);
+        return output.ToArray();
     }
 
     /// <summary>Rejects non-normalized or empty boxes before accessing the source image.</summary>

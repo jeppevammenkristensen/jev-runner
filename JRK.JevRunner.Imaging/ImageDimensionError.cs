@@ -1,6 +1,4 @@
-﻿using SkiaSharp;
-
-namespace JRK.JevRunner.Image;
+﻿namespace JRK.JevRunner.Imaging;
 
 /// <summary>Describes an image dimension that falls outside an inclusive pixel limit.</summary>
 /// <param name="Dimension">The image axis that violates the limit.</param>
@@ -30,31 +28,31 @@ public record ImageDimensionError(
     }
     
     /// <summary>Returns each width and height violation of the inclusive limits, width first.</summary>
-    public static IEnumerable<ImageValidationError> GetErrors(SKImageInfo info, int minimumDimension,
+    public static IEnumerable<ImageValidationError> GetErrors(int width,int height, int minimumDimension,
         int maximumDimension)
     {
-        if (info.Width < minimumDimension)
+        if (width < minimumDimension)
         {
             yield return new ImageDimensionError(ImageDimension.Width, ImageDimensionViolation.ToSmall,
-                minimumDimension, info.Width);
+                minimumDimension, width);
         }
 
-        if (info.Width > maximumDimension)
+        if (width > maximumDimension)
         {
             yield return new ImageDimensionError(ImageDimension.Width, ImageDimensionViolation.ToHigh, maximumDimension,
-                info.Width);
+                width);
         }
 
-        if (info.Height < minimumDimension)
+        if (height < minimumDimension)
         {
             yield return new ImageDimensionError(ImageDimension.Height, ImageDimensionViolation.ToSmall,
-                minimumDimension, info.Height);
+                minimumDimension, height);
         }
 
-        if (info.Height > maximumDimension)
+        if (height > maximumDimension)
         {
             yield return new ImageDimensionError(ImageDimension.Height, ImageDimensionViolation.ToHigh,
-                maximumDimension, info.Height);
+                maximumDimension, height);
         }
     }
 }

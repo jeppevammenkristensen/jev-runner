@@ -3,8 +3,9 @@ using System.Buffers.Binary;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
-using JRK.JevRunner.Image;
-using SkiaSharp;
+using JRK.JevRunner.Imaging;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
 using Xunit;
 
@@ -15,10 +16,10 @@ public class ImageValidatorTest
 {
     /// <summary>Supported formats and inclusive dimension boundaries are detected independently of extensions.</summary>
     [Theory]
-    [InlineData(SKEncodedImageFormat.Png, 280, 280, "png")]
-    [InlineData(SKEncodedImageFormat.Jpeg, 1568, 1568, "jpg")]
-    [InlineData(SKEncodedImageFormat.Png, 280, 1568, "png")]
-    public void Validate_ValidImage_ReturnsProperties(SKEncodedImageFormat format, int width, int height,
+    [InlineData(ImageFormat.Png, 280, 280, "png")]
+    [InlineData(ImageFormat.Jpeg, 1568, 1568, "jpg")]
+    [InlineData(ImageFormat.Png, 280, 1568, "png")]
+    public void Validate_ValidImage_ReturnsProperties(ImageFormat format, int width, int height,
         string expected)
     {
         var bytes = CreateImage(format, width, height);
@@ -40,7 +41,7 @@ public class ImageValidatorTest
     [InlineData(280, 1569)]
     public void Validate_InvalidDimensions_ReturnsFailure(int width, int height)
     {
-        var result = Validate(CreateImage(SKEncodedImageFormat.Png, width, height));
+        var result = Validate(CreateImage(ImageFormat.Png, width, height));
         Assert.False(result.IsValid);
         var error = Assert.Single(GetInvalidResult(result).Errors);
         Assert.True(error is ImageDimensionError);
@@ -64,7 +65,7 @@ public class ImageValidatorTest
     /// <summary>Other decodable image formats remain unsupported.</summary>
     [Fact]
     public void Validate_Webp_ReturnsFailure() =>
-        Assert.False(Validate(CreateImage(SKEncodedImageFormat.Webp, 280, 280)).IsValid);
+        Assert.False(Validate(CreateImage(ImageFormat.WebP, 280, 280)).IsValid);
 
     /// <summary>Files above the byte limit are rejected before decoding.</summary>
     [Fact]
@@ -86,7 +87,7 @@ public class ImageValidatorTest
     [Fact]
     public void Validate_TruncatedPng_ReturnsFailure()
     {
-        var bytes = CreateImage(SKEncodedImageFormat.Png, 280, 280);
+        var bytes = CreateImage(ImageFormat.Png, 280, 280);
         Assert.False(Validate(bytes[..^12]).IsValid);
     }
 
@@ -94,7 +95,7 @@ public class ImageValidatorTest
     [Fact]
     public void Validate_TruncatedJpeg_ReturnsFailure()
     {
-        var bytes = CreateImage(SKEncodedImageFormat.Jpeg, 280, 280);
+        var bytes = CreateImage(ImageFormat.Jpeg, 280, 280);
         Assert.False(Validate(bytes[..(bytes.Length / 2)]).IsValid);
     }
 
@@ -102,7 +103,7 @@ public class ImageValidatorTest
     [Fact]
     public void Validate_ExifRotation_ReturnsOrientationFailure()
     {
-        var jpeg = CreateImage(SKEncodedImageFormat.Jpeg, 280, 280);
+        var jpeg = CreateImage(ImageFormat.Jpeg, 280, 280);
         // APP1: Exif, little-endian TIFF, one SHORT orientation tag with value 6 (90 degrees).
         byte[] exif =
         [
@@ -120,7 +121,7 @@ public class ImageValidatorTest
     [Fact]
     public void Validate_Apng_ReturnsFailure()
     {
-        var png = CreateImage(SKEncodedImageFormat.Png, 280, 280);
+        var png = CreateImage(ImageFormat.Png, 280, 280);
         // One frame, infinite loops; the default IDAT image is also the animation frame.
         var animation = PngChunk("acTL"u8, [0, 0, 0, 1, 0, 0, 0, 0]);
         var frameData = new byte[26];
@@ -165,7 +166,7 @@ public class ImageValidatorTest
     {
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        fs.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png, width, height)));
+        fs.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png, width, height)));
         var validator = new ImageValidator(fs);
         var result = validator.Validate(path);
         if (expected == ImageSuggestedScaling.None)
@@ -176,9 +177,9 @@ public class ImageValidatorTest
 
     /// <summary>Suggestions describe dimension errors only; IsValid must still be checked independently.</summary>
     [Theory]
-    [InlineData(SKEncodedImageFormat.Webp, false, ImageSuggestedScaling.None)]
-    [InlineData(SKEncodedImageFormat.Png, true, ImageSuggestedScaling.Upscale)]
-    public void SuggestedScaling_NonDimensionFailure_DoesNotDetermineDirection(SKEncodedImageFormat format,
+    [InlineData(ImageFormat.WebP, false, ImageSuggestedScaling.None)]
+    [InlineData(ImageFormat.Png, true, ImageSuggestedScaling.None)]
+    public void SuggestedScaling_NonDimensionFailure_DoesNotDetermineDirection(ImageFormat format,
         bool truncate, ImageSuggestedScaling expected)
     {
         var bytes = CreateImage(format, 100, 200);
@@ -189,7 +190,7 @@ public class ImageValidatorTest
         var result = validator.Validate(path);
         Assert.False(result.IsValid);
         var invalid = GetInvalidResult(result);
-        if (format == SKEncodedImageFormat.Webp)
+        if (format == ImageFormat.WebP)
             Assert.Contains(invalid.Errors, error => error is NotASupportedImageError);
         else
             Assert.Contains(invalid.Errors, error => error is string);
@@ -203,11 +204,11 @@ public class ImageValidatorTest
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
         var validator = new ImageValidator(fs);
-        fs.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png, 100, 200)));
+        fs.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png, 100, 200)));
         var small = GetInvalidResult(validator.Validate(path));
         Assert.Equal(ImageSuggestedScaling.Upscale, small.SuggestedScaling);
 
-        fs.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png, 280, 280)));
+        fs.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png, 280, 280)));
         var valid = validator.Validate(path);
         Assert.True(valid.IsValid);
         GetValidResult(valid);
@@ -249,13 +250,12 @@ public class ImageValidatorTest
     }
 
     /// <summary>Produces encoded test images without disk access.</summary>
-    private static byte[] CreateImage(SKEncodedImageFormat format, int width, int height)
+    private static byte[] CreateImage(ImageFormat format, int width, int height)
     {
-        using var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(SKColors.White);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(format, 90);
-        return data.ToArray();
+        using var image = new Image<Rgba32>(width, height, Colors.White);
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageEncoder.Create(format));
+        return stream.ToArray();
     }
 
     /// <summary>Builds a PNG animation chunk with the required length and CRC fields.</summary>

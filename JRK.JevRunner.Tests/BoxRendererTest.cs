@@ -2,9 +2,10 @@ using System;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Responses;
-using SkiaSharp;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
 using Xunit;
 
@@ -13,11 +14,14 @@ namespace JRK.JevRunner.Tests;
 /// <summary>Verifies bounding-box rendering and validation without reading or writing real files.</summary>
 public class BoxRendererTest
 {
-    /// <summary>Both PNG and JPEG inputs produce a same-size PNG with correctly scaled edges and an unchanged source.</summary>
+    /// <summary>
+    /// Verifies that rendering preserves the source format, dimensions, and bytes while placing the outline correctly.
+    /// </summary>
+    /// <param name="format">The format of the source image and expected output.</param>
     [Theory]
-    [InlineData(SKEncodedImageFormat.Png)]
-    [InlineData(SKEncodedImageFormat.Jpeg)]
-    public void DrawBox_ValidImage_DrawsNormalizedRectangleAndPreservesSource(SKEncodedImageFormat format)
+    [InlineData(ImageFormat.Png)]
+    [InlineData(ImageFormat.Jpeg)]
+    public void DrawBox_ValidImage_DrawsNormalizedRectangleAndPreservesSource(ImageFormat format)
     {
         var fileSystem = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.image");
@@ -27,16 +31,17 @@ public class BoxRendererTest
 
         var result = renderer.DrawBox(path, new BoxAnswer(0.25, 0.75, 0.25, 0.75, 0.9));
 
-        Assert.Equal(new byte[] {137, 80, 78, 71, 13, 10, 26, 10}, result[..8]);
-        using var bitmap = SKBitmap.Decode(result);
-        Assert.Equal(120, bitmap.Width);
-        Assert.Equal(80, bitmap.Height);
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(30, 40));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(90, 40));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(60, 20));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(60, 60));
-        Assert.Equal(SKColors.White, bitmap.GetPixel(60, 40));
-        Assert.Equal(SKColors.White, bitmap.GetPixel(5, 5));
+        Assert.Equal(format, Image.DetectFormat(result));
+        using var rendered = Image.Load<Rgba32>(result);
+        var frame = rendered.Frames[0];
+        Assert.Equal(120, frame.Width);
+        Assert.Equal(80, frame.Height);
+        AssertOutlinePixel(format, frame[30, 40]);
+        AssertOutlinePixel(format, frame[90, 40]);
+        AssertOutlinePixel(format, frame[60, 20]);
+        AssertOutlinePixel(format, frame[60, 60]);
+        AssertBackgroundPixel(format, frame[60, 40]);
+        AssertBackgroundPixel(format, frame[5, 5]);
         Assert.Equal(original, path.ReadAllBytes(fileSystem));
         Assert.Single(fileSystem.AllFiles);
     }
@@ -47,15 +52,16 @@ public class BoxRendererTest
     {
         var fileSystem = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        fileSystem.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png)));
+        fileSystem.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png)));
 
         var result = new BoxRenderer(fileSystem).DrawBox(
-            path, new BoxAnswer(0.25, 0.75, 0.25, 0.75, 0), SKColors.Blue, 6);
+            path, new BoxAnswer(0.25, 0.75, 0.25, 0.75, 0), Colors.Blue, 6);
 
-        using var bitmap = SKBitmap.Decode(result);
-        Assert.Equal(SKColors.Blue, bitmap.GetPixel(32, 40));
-        Assert.Equal(SKColors.White, bitmap.GetPixel(36, 40));
-        Assert.Equal(SKColors.White, bitmap.GetPixel(60, 40));
+        using var rendered = Image.Load<Rgba32>(result);
+        var frame = rendered.Frames[0];
+        Assert.Equal(Colors.Blue, frame[32, 40]);
+        Assert.Equal(Colors.White, frame[36, 40]);
+        Assert.Equal(Colors.White, frame[60, 40]);
     }
 
     /// <summary>Boxes spanning the full image retain visible outlines along each image boundary.</summary>
@@ -64,15 +70,16 @@ public class BoxRendererTest
     {
         var fileSystem = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.png");
-        fileSystem.AddFile(path.ToString(), new MockFileData(CreateImage(SKEncodedImageFormat.Png)));
+        fileSystem.AddFile(path.ToString(), new MockFileData(CreateImage(ImageFormat.Png)));
 
         var result = new BoxRenderer(fileSystem).DrawBox(path, new BoxAnswer(0, 1, 0, 1, 1), strokeWidth: 4);
 
-        using var bitmap = SKBitmap.Decode(result);
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(0, 40));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(119, 40));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(60, 0));
-        Assert.Equal(SKColors.Red, bitmap.GetPixel(60, 79));
+        using var rendered = Image.Load<Rgba32>(result);
+        var frame = rendered.Frames[0];
+        Assert.Equal(Colors.Red, frame[0, 40]);
+        Assert.Equal(Colors.Red, frame[119, 40]);
+        Assert.Equal(Colors.Red, frame[60, 0]);
+        Assert.Equal(Colors.Red, frame[60, 79]);
     }
 
     /// <summary>Invalid edges are rejected before trying to open the source file.</summary>
@@ -123,7 +130,7 @@ public class BoxRendererTest
             AbsolutePath.Create("C:/images/missing.png"), new BoxAnswer(0, 1, 0, 1, 1)));
     }
 
-    /// <summary>Unreadable image contents are reported without returning an invalid PNG.</summary>
+    /// <summary>Unrecognized source bytes surface the decoder's format error.</summary>
     [Fact]
     public void DrawBox_InvalidImage_Throws()
     {
@@ -131,21 +138,56 @@ public class BoxRendererTest
         var path = AbsolutePath.Create("C:/images/invalid.png");
         fileSystem.AddFile(path.ToString(), new MockFileData("not an image"));
 
-        Assert.Throws<InvalidDataException>(() => new BoxRenderer(fileSystem).DrawBox(
+        Assert.Throws<UnknownImageFormatException>(() => new BoxRenderer(fileSystem).DrawBox(
             path, new BoxAnswer(0, 1, 0, 1, 1)));
     }
+
     /// <summary>A renderer requires a file system for its image input.</summary>
     [Fact]
     public void Constructor_NullFileSystem_Throws() =>
         Assert.Throws<ArgumentNullException>(() => new BoxRenderer(null!));
 
-    /// <summary>Creates a white non-square source image for coordinate and output-format assertions.</summary>
-    private static byte[] CreateImage(SKEncodedImageFormat format)
+    /// <summary>
+    /// Requires exact red for PNG and a distinctly red pixel after lossy JPEG encoding.
+    /// </summary>
+    /// <param name="format">The output format that determines the color tolerance.</param>
+    /// <param name="pixel">A decoded pixel on the expected outline.</param>
+    private static void AssertOutlinePixel(ImageFormat format, Rgba32 pixel)
     {
-        using var bitmap = new SKBitmap(120, 80);
-        bitmap.Erase(SKColors.White);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(format, 100);
-        return data.ToArray();
+        if (format == ImageFormat.Jpeg)
+        {
+            Assert.True(pixel.R >= 150 && pixel.R - pixel.G >= 55 && pixel.R - pixel.B >= 55,
+                $"Expected a red outline, got {pixel.ToHexString()}.");
+            return;
+        }
+
+        Assert.Equal(Colors.Red, pixel);
+    }
+
+    /// <summary>
+    /// Requires exact white for PNG and near-white for JPEG at points away from the outline.
+    /// </summary>
+    /// <param name="format">The output format that determines the color tolerance.</param>
+    /// <param name="pixel">A decoded pixel expected to retain the white background.</param>
+    private static void AssertBackgroundPixel(ImageFormat format, Rgba32 pixel)
+    {
+        if (format == ImageFormat.Jpeg)
+        {
+            Assert.True(pixel.R >= 235 && pixel.G >= 235 && pixel.B >= 235,
+                $"Expected a near-white background, got {pixel.ToHexString()}.");
+            return;
+        }
+
+        Assert.Equal(Colors.White, pixel);
+    }
+
+    /// <summary>Creates a white non-square source image for coordinate and output-format assertions.</summary>
+    /// <param name="format">The format to encode the source image in.</param>
+    private static byte[] CreateImage(ImageFormat format)
+    {
+        using var image = new Image<Rgba32>(120, 80, Colors.White);
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageEncoder.Create(format));
+        return stream.ToArray();
     }
 }

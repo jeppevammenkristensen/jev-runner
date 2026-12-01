@@ -2,8 +2,9 @@ using System;
 using System.IO;
 using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
-using JRK.JevRunner.Image;
-using SkiaSharp;
+using JRK.JevRunner.Imaging;
+using Meziantou.Framework.Imaging;
+using Meziantou.Framework.Imaging.Formats;
 using TruePath;
 using Xunit;
 
@@ -43,9 +44,9 @@ public class ImageScalerTest
     [InlineData(false, 100, 50, 100)]
     public void Scale_CustomBound_IsApplied(bool upscale, int target, int expectedWidth, int expectedHeight)
     {
-        var (scaler, path, _) = CreateScaler(200, 400, SKEncodedImageFormat.Jpeg);
+        var (scaler, path, _) = CreateScaler(200, 400, ImageFormat.Jpeg);
         var bytes = upscale ? scaler.Upscale(path, target) : scaler.Downscale(path, target);
-        using var bitmap = SKBitmap.Decode(bytes);
+        using var bitmap = Image.Load(bytes);
         Assert.Equal(expectedWidth, bitmap.Width);
         Assert.Equal(expectedHeight, bitmap.Height);
     }
@@ -82,10 +83,10 @@ public class ImageScalerTest
     /// <summary>Checks PNG output dimensions and that the original file is unchanged.</summary>
     private static void AssertScale(int width, int height, int expectedWidth, int expectedHeight, bool upscale)
     {
-        var (scaler, path, fs) = CreateScaler(width, height, SKEncodedImageFormat.Png);
+        var (scaler, path, fs) = CreateScaler(width, height, ImageFormat.Png);
         var original = path.ReadAllBytes(fs);
         var bytes = upscale ? scaler.Upscale(path) : scaler.Downscale(path);
-        using var bitmap = SKBitmap.Decode(bytes);
+        using var bitmap = Image.Load(bytes);
         Assert.Equal(expectedWidth, bitmap.Width);
         Assert.Equal(expectedHeight, bitmap.Height);
         Assert.Equal(new byte[] {137, 80, 78, 71, 13, 10, 26, 10}, bytes[..8]);
@@ -95,15 +96,14 @@ public class ImageScalerTest
 
     /// <summary>Creates a source image in memory and exposes it through the injectable file system.</summary>
     private static (ImageScaler Scaler, AbsolutePath Path, MockFileSystem FileSystem) CreateScaler(
-        int width, int height, SKEncodedImageFormat format)
+        int width, int height, ImageFormat format)
     {
-        using var bitmap = new SKBitmap(width, height);
-        bitmap.Erase(SKColors.White);
-        using var image = SKImage.FromBitmap(bitmap);
-        using var data = image.Encode(format, 100);
+        using var image = new Image<Rgba32>(width, height, Colors.White);
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageEncoder.Create(format));
         var fs = new MockFileSystem();
         var path = AbsolutePath.Create("C:/images/source.image");
-        fs.AddFile(path.ToString(), new MockFileData(data.ToArray()));
+        fs.AddFile(path.ToString(), new MockFileData(stream.ToArray()));
         return (new ImageScaler(fs), path, fs);
     }
 }
