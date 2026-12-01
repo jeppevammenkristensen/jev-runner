@@ -1,8 +1,8 @@
 ﻿using System.IO.Abstractions;
 using FileBasedApp.Toolkit;
 using JRK.JevRunner;
-using JRK.JevRunner.Image;
-using SkiaSharp;
+using JRK.JevRunner.Imaging;
+using Meziantou.Framework.Imaging;
 using Spectre.Console;
 using TruePath;
 
@@ -67,7 +67,7 @@ public class DirectoryAnalysisOperation
                 
                 if (result.HasChild.Noul.Value > 0.65)
                 {
-                    imageAsBytes = new BoxRenderer().DrawBox(file, result.ChildBox, SKColors.Black, 20f);
+                    imageAsBytes = new BoxRenderer().DrawBox(file, result.ChildBox, Colors.Black, 20f);
                 }
                 
                 // Render the image in the console. 
