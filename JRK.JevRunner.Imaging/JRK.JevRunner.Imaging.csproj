@@ -9,7 +9,7 @@
         <PackageId>JRK.JevRunner.Imaging</PackageId>
         <Title>JRK JevRunner Image</Title>
         <Authors>Jeppe Roi Kristensen</Authors>
-        <Description>Optional SkiaSharp image helpers for JRK.JevRunner. Validate image files, proportionally upscale or downscale them, and render normalized Jev bounding-box answers without modifying source files.</Description>
+        <Description>Optional image helpers for JRK.JevRunner. Validate image files, proportionally upscale or downscale them, and render normalized Jev bounding-box answers without modifying source files.</Description>
         <PackageTags>jev;typesafe;ai;system-one;images;bounding-box;skiasharp;dotnet</PackageTags>
         <PackageProjectUrl>https://github.com/jeppevammenkristensen/jev-runner</PackageProjectUrl>
         <RepositoryUrl>https://github.com/jeppevammenkristensen/jev-runner</RepositoryUrl>

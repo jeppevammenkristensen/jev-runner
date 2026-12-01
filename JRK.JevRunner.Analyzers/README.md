@@ -32,8 +32,8 @@ verbatim, and raw strings are supported, as are Unicode-escaped backticks.
 Fix All is supported. Plain string targets still report JEV100 instead.
 
 Repository projects using project references need explicit analyzer references;
-Playground and JRK.JevRunner.Image include these. Image NuGet consumers receive
-the tooling through the core package dependency; Image does not bundle it again.
+Playground and JRK.JevRunner.Imaging include these. Imaging NuGet consumers
+receive the tooling through the core package dependency.
 
 ## JEV100: Preserve backtick quoting
 

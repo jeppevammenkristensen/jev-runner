@@ -1,6 +1,6 @@
 # JRK.JevRunner
 
-[![JRK.JevRunner](https://img.shields.io/nuget/v/JRK.JevRunner.svg?label=JRK.JevRunner)](https://www.nuget.org/packages/JRK.JevRunner) [![JRK.JevRunner.Image](https://img.shields.io/nuget/v/JRK.JevRunner.Image.svg?label=JRK.JevRunner.Image)](https://www.nuget.org/packages/JRK.JevRunner.Image) [![JRK.JevRunner.Analyzers](https://img.shields.io/nuget/v/JRK.JevRunner.Analyzers.svg?label=JRK.JevRunner.Analyzers)](https://www.nuget.org/packages/JRK.JevRunner.Analyzers)
+[![JRK.JevRunner](https://img.shields.io/nuget/v/JRK.JevRunner.svg?label=JRK.JevRunner)](https://www.nuget.org/packages/JRK.JevRunner) [![JRK.JevRunner.Imaging](https://img.shields.io/nuget/v/JRK.JevRunner.Imaging.svg?label=JRK.JevRunner.Imaging)](https://www.nuget.org/packages/JRK.JevRunner.Imaging) [![JRK.JevRunner.Analyzers](https://img.shields.io/nuget/v/JRK.JevRunner.Analyzers.svg?label=JRK.JevRunner.Analyzers)](https://www.nuget.org/packages/JRK.JevRunner.Analyzers)
 
 A .NET client for Jev and the TypeSafe System One API. Submit application state and named questions, and consume typed responses.
 
@@ -35,25 +35,26 @@ qualification only when needed to avoid name conflicts. Analysis also recognizes
 marker interfaces inherited through generic class constraints and constraint chains.
 
 For repository development, analyzer project references are not transitive.
-Playground and the Image library explicitly reference the analyzer and code-fix
-projects. The Image NuGet package relies on its core package dependency for tooling
+Playground and the Imaging library explicitly reference the analyzer and code-fix
+projects. The Imaging NuGet package relies on its core package dependency for tooling
 rather than bundling duplicate assemblies. Pack the analyzer dependency before
 the client and publish both packages together. For local packaging checks:
 
 ```shell
 dotnet pack JRK.JevRunner.Analyzers/JRK.JevRunner.Analyzers.csproj -c Release
 dotnet pack JRK.JevRunner/JRK.JevRunner.csproj -c Release
+dotnet pack JRK.JevRunner.Imaging/JRK.JevRunner.Imaging.csproj -c Release
 dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true
-dotnet pack JRK.JevRunner.Image/JRK.JevRunner.Image.csproj -c Release
 dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:UseImageOnly=true
 dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true
 dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true -p:IncludeStandaloneAnalyzers=true
 ```
 
-These build-only smoke checks compile generated queries and assert exactly one resolved
-usage-analyzer, code-fix, and source-generator assembly for core alone, Image alone,
-core plus Image, and an additional direct analyzer reference. They use local package feeds and the current
-version settings; `-p:JevRunnerPackageVersion=...` overrides the consumed version.
+These build-only smoke checks compile generated queries and assert exactly one
+resolved usage-analyzer, code-fix, and source-generator assembly in four
+configurations: core alone, Imaging alone, core plus Imaging, and core plus
+Imaging with a direct analyzer reference. They use local package feeds and the
+current version settings; `-p:JevRunnerPackageVersion=...` overrides the consumed version.
 Use a new package version for each published fix; replacing an existing version can
 leave consumers or IDEs using cached assemblies.
 
@@ -307,22 +308,26 @@ body size. Rotate the pixels upright; the API does not apply EXIF orientation.
 The helper does not resize, rotate, convert, or validate image data. Use a lowercase
 `.png`, `.jpg`, or `.jpeg` extension that matches the file contents.
 For an explicit per-file check before upload, use `ImageValidator` from the optional
-[`JRK.JevRunner.Image` package](JRK.JevRunner.Image/README.md#validate-an-image-before-uploading). Or see [Validate and prepare images](#validate-and-prepare-images).
+[`JRK.JevRunner.Imaging` package](JRK.JevRunner.Imaging/README.md#validate-an-image-before-uploading). Or see [Validate and prepare images](#validate-and-prepare-images).
 See the [TypeSafe image documentation](https://docs.typesafe.ai/images) for all limits.
 
 ### Validate and prepare images
 
-The optional `JRK.JevRunner.Image` package provides `ImageValidator`, proportional
+The optional `JRK.JevRunner.Imaging` package provides `ImageValidator`, proportional
 `ImageScaler.Upscale`/`Downscale`, and experimental automatic asset adjustment.
+It uses `Meziantou.Framework.Imaging` and no longer requires SkiaSharp or its
+native assets. If upgrading from `JRK.JevRunner.Image`, update both the NuGet
+package reference and your `using` directives to `JRK.JevRunner.Imaging`.
+
 Validation returns typed dimension or string errors and a result-level
 `SuggestedScaling`; call `ThrowIfInvalid()` to reject a failed validation.
 Suggestions only describe dimension-error direction and do not guarantee that
-resizing will make an image valid. See the [image preparation examples and limitations](JRK.JevRunner.Image/README.md).
+resizing will make an image valid. See the [image preparation examples and limitations](JRK.JevRunner.Imaging/README.md).
 
 To register already-prepared bytes without writing another file:
 
 ```csharp
-byte[] imageBytes = new JRK.JevRunner.Image.ImageScaler().Downscale(
+byte[] imageBytes = new JRK.JevRunner.Imaging.ImageScaler().Downscale(
     AbsolutePath.Create(@"C:\images\photo.jpg"));
 var state = new AssetState().AddAsset("photo",
     new ImageAsset(Guid.NewGuid().ToString(), "png", imageBytes));
@@ -369,21 +374,22 @@ on the response wrapper. See the [generator's Box example](JRK.JevRunner.SourceG
 
 ### Render bounding boxes
 
-The optional `JRK.JevRunner.Image` package provides a SkiaSharp `BoxRenderer`.
-The core client does not depend on it. With the original image path and a Box answer:
+The optional `JRK.JevRunner.Imaging` package provides `BoxRenderer`. With the
+original image path and a Box answer:
 
 ```csharp
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 
 var imagePath = AbsolutePath.Create(Path.GetFullPath("photo.jpg"));
-byte[] png = new BoxRenderer().DrawBox(imagePath, head);
-await File.WriteAllBytesAsync("annotated.png", png);
+byte[] annotated = new BoxRenderer().DrawBox(imagePath, head);
+await File.WriteAllBytesAsync("annotated.jpg", annotated);
 ```
 
 `DrawBox` accepts one `BoxAnswer` or an `IEnumerable<BoxAnswer>` through `AppliedBox`,
-and returns PNG bytes without modifying the source. Multiple boxes share the supplied
-color and stroke width. See the [image package documentation](JRK.JevRunner.Image/README.md)
-for styling, coordinate validation, native dependencies, and multi-box examples.
+and returns encoded bytes without modifying the source. PNG and JPEG inputs retain
+their format. Multiple boxes share the supplied color and stroke width. See the
+[imaging package documentation](JRK.JevRunner.Imaging/README.md) for styling,
+coordinate validation, and multi-box examples.
 
 ## API errors
 
@@ -494,7 +500,7 @@ properties before constructing the request:
 
 ```csharp
 using JRK.JevRunner.Annotation;
-using JRK.JevRunner.Image;
+using JRK.JevRunner.Imaging;
 using JRK.JevRunner.Infrastructure;
 using TruePath;
 

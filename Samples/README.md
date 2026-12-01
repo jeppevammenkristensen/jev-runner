@@ -209,8 +209,8 @@ without stopping the remaining analysis.
 **This sample uploads image content to the live TypeSafe API.** Only use images
 you have permission to share, especially photos of children. It does not move or
 overwrite source files. The image API and automatic image adjustment are
-experimental; see the [image package documentation](../JRK.JevRunner.Image/README.md)
-for limitations and native dependencies. Terminal image rendering uses
+experimental; see the [imaging package documentation](../JRK.JevRunner.Imaging/README.md)
+for limitations. Terminal image rendering uses
 SixLabors.ImageSharp; review its license requirements before commercial use.
 
 The sample demonstrates:
