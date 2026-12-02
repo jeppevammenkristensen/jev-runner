@@ -9,63 +9,6 @@ A .NET client for Jev and the TypeSafe System One API. Submit application state 
 - .NET 11 or later
 - A TypeSafe API key
 
-## Installation
-
-```shell
-dotnet add package JRK.JevRunner
-```
-
-The package embeds its source generator and depends on `JRK.JevRunner.Analyzers`
-for usage diagnostics and code fixes. NuGet installs that dependency automatically;
-no separate analyzer reference is needed. Only the analyzer package contains the
-usage-analyzer and code-fix DLLs, so adding a direct reference to that same package
-does not introduce a second physical copy. These assemblies are compile-time assets
-under `analyzers/dotnet/cs/`, not runtime assemblies, and target `netstandard2.0`,
-while the client targets `net11.0`.
-
-`JEV100` warns when interpolating a state reference or path into a plain string loses
-automatic backtick quoting. Its code fix wraps the interpolation in `Escape.Interpolated(...)`
-to preserve and quote its arguments. `JEV101` warns about redundant explicit backticks around
-state references in preserved interpolations, with a fix to remove them.
-See [analyzer documentation](JRK.JevRunner.Analyzers/README.md)
-for examples and `.editorconfig` configuration.
-
-The code fix emits the short helper name where safe, retaining namespace or root
-qualification only when needed to avoid name conflicts. Analysis also recognizes
-marker interfaces inherited through generic class constraints and constraint chains.
-
-For repository development, analyzer project references are not transitive.
-Playground and the Imaging library explicitly reference the analyzer and code-fix
-projects. The Imaging NuGet package relies on its core package dependency for tooling
-rather than bundling duplicate assemblies. Pack the analyzer dependency before
-the client and publish both packages together. For local packaging checks:
-
-```shell
-dotnet pack JRK.JevRunner.Analyzers/JRK.JevRunner.Analyzers.csproj -c Release
-dotnet pack JRK.JevRunner/JRK.JevRunner.csproj -c Release
-dotnet pack JRK.JevRunner.Imaging/JRK.JevRunner.Imaging.csproj -c Release
-dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true
-dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:UseImageOnly=true
-dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true
-dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true -p:IncludeStandaloneAnalyzers=true
-```
-
-These build-only smoke checks compile generated queries and assert exactly one
-resolved usage-analyzer, code-fix, and source-generator assembly in four
-configurations: core alone, Imaging alone, core plus Imaging, and core plus
-Imaging with a direct analyzer reference. They use local package feeds and the
-current version settings; `-p:JevRunnerPackageVersion=...` overrides the consumed version.
-Use a new package version for each published fix; replacing an existing version can
-leave consumers or IDEs using cached assemblies.
-
-Package restores audit both direct and transitive dependencies and fail on known vulnerabilities
-or audit-feed failures. To repeat the advisory check:
-
-```shell
-dotnet restore all.slnx --force-evaluate
-dotnet package list --project all.slnx --vulnerable --include-transitive --no-restore
-```
-
 ## Quick start
 
 Set the `TYPESAFE_API_KEY` environment variable to your API key. Do not commit API keys to source control.
@@ -558,6 +501,64 @@ See the [generator contract and diagnostics](JRK.JevRunner.SourceGenerators/JRK.
 and the [mixed-query sample](JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/Examples.cs).
 
 This package is targeting C# 15 and dotnet sdk which is currently in the time of writing in preview
+
+## Installation
+
+```shell
+dotnet add package JRK.JevRunner
+```
+
+The package embeds its source generator and depends on `JRK.JevRunner.Analyzers`
+for usage diagnostics and code fixes. NuGet installs that dependency automatically;
+no separate analyzer reference is needed. Only the analyzer package contains the
+usage-analyzer and code-fix DLLs, so adding a direct reference to that same package
+does not introduce a second physical copy. These assemblies are compile-time assets
+under `analyzers/dotnet/cs/`, not runtime assemblies, and target `netstandard2.0`,
+while the client targets `net11.0`.
+
+`JEV100` warns when interpolating a state reference or path into a plain string loses
+automatic backtick quoting. Its code fix wraps the interpolation in `Escape.Interpolated(...)`
+to preserve and quote its arguments. `JEV101` warns about redundant explicit backticks around
+state references in preserved interpolations, with a fix to remove them.
+See [analyzer documentation](JRK.JevRunner.Analyzers/README.md)
+for examples and `.editorconfig` configuration.
+
+The code fix emits the short helper name where safe, retaining namespace or root
+qualification only when needed to avoid name conflicts. Analysis also recognizes
+marker interfaces inherited through generic class constraints and constraint chains.
+
+For repository development, analyzer project references are not transitive.
+Playground and the Imaging library explicitly reference the analyzer and code-fix
+projects. The Imaging NuGet package relies on its core package dependency for tooling
+rather than bundling duplicate assemblies. Pack the analyzer dependency before
+the client and publish both packages together. For local packaging checks:
+
+```shell
+dotnet pack JRK.JevRunner.Analyzers/JRK.JevRunner.Analyzers.csproj -c Release
+dotnet pack JRK.JevRunner/JRK.JevRunner.csproj -c Release
+dotnet pack JRK.JevRunner.Imaging/JRK.JevRunner.Imaging.csproj -c Release
+dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true
+dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:UseImageOnly=true
+dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true
+dotnet build JRK.JevRunner.SourceGenerators/JRK.JevRunner.SourceGenerators.Sample/JRK.JevRunner.SourceGenerators.Sample.csproj -c Release -p:UsePackedJevRunner=true -p:IncludeImagePackage=true -p:IncludeStandaloneAnalyzers=true
+```
+
+These build-only smoke checks compile generated queries and assert exactly one
+resolved usage-analyzer, code-fix, and source-generator assembly in four
+configurations: core alone, Imaging alone, core plus Imaging, and core plus
+Imaging with a direct analyzer reference. They use local package feeds and the
+current version settings; `-p:JevRunnerPackageVersion=...` overrides the consumed version.
+Use a new package version for each published fix; replacing an existing version can
+leave consumers or IDEs using cached assemblies.
+
+Package restores audit both direct and transitive dependencies and fail on known vulnerabilities
+or audit-feed failures. To repeat the advisory check:
+
+```shell
+dotnet restore all.slnx --force-evaluate
+dotnet package list --project all.slnx --vulnerable --include-transitive --no-restore
+```
+
 
 ## Dependency notes
 
