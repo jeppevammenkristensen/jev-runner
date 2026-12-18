@@ -7,6 +7,7 @@ using JRK.JevRunner;
 using Microsoft.Extensions.Logging;
 using Spectre.Console;
 using Spectre.Console.Cli;
+using Microsoft.Extensions.Logging;
 
 // Spectre.Console.Cli handles command-line parsing and validation before starting the quiz.
 var commandApp = new CommandApp<RunCommand>().WithDescription("Guess a hidden animal using yes/no questions or animal names.");
@@ -88,7 +89,9 @@ namespace AnimalQuiz
             /// <exception cref="InvalidOperationException">Neither the option nor the environment supplies an API key.</exception>
             protected override ValidationResult DoValidate()
             {
-                Runner = JevRunner.InitFromEnvironmentVariable();
+                Runner = JevRunner.InitFromEnvironmentVariable()
+                    .WithLoggerFactory(LoggerFactory.Create(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Debug)))
+                    .WithEndpoint(JevEndpoints.UsOnlyEndpoint);
                 return base.DoValidate();
             }
         }
