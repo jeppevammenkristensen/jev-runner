@@ -9,8 +9,17 @@ published release notes.
 
 ## Unreleased
 
+## 0.10.0 (2026-12-18)
+
 ### Added
 
+- Pin TypeSafe’s long-term support model with `JevModel.Version1_16_0` (`jev-1.16.0`).
+  Strict validation recognizes it for all supported question types, including Box.
+  Requests without an explicit model still use `jev-latest`.
+- Configure where Jev requests are sent with `JevRunner.WithEndpoint(...)`.
+  The default remains `https://api.typesafe.ai/v1/systemone`. Opt in to the US-only
+  endpoint with `JevEndpoints.UsOnlyEndpoint`, or supply a full custom URL as a
+  `SystemOneEndpoint`. Read `runner.Endpoint` to inspect the active destination.
 - Compose reusable Jev instructions with `Instruction` and
   `InstructionWithState<TState>`. Use `GetInstructionPath` for properties on
   the instruction object, `GetStatePath` for properties on request state, and

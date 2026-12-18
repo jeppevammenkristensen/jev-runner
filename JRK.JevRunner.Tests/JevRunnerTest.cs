@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
@@ -307,7 +308,45 @@ public class JevRunnerTest
     }
 
     /// <summary>
-    /// The injected client receives an authenticated JSON request and its successful response supplies named answers and usage.
+    /// Switching to the US-only endpoint and back changes the destination of subsequent requests.
+    /// </summary>
+    [Fact]
+    public async Task Execute_WithEndpoint_SwitchesBetweenUsOnlyAndDefault()
+    {
+        var destinations = new List<Uri>();
+        using var client = CreateRecordingClient(destinations);
+        var runner = CreateRunner(client);
+
+        Assert.Same(runner, runner.WithEndpoint(JevEndpoints.UsOnlyEndpoint));
+        Assert.Equal(JevEndpoints.UsOnlyEndpoint, runner.Endpoint);
+        await runner.Execute(CreateRequest(), TestContext.Current.CancellationToken);
+
+        runner.WithEndpoint(JevEndpoints.DefaultEndpoint);
+        await runner.Execute(CreateRequest(), TestContext.Current.CancellationToken);
+
+        Assert.Collection(destinations,
+            uri => Assert.Equal(new Uri("https://api.us.typesafe.ai/v1/systemone"), uri),
+            uri => Assert.Equal(new Uri("https://api.typesafe.ai/v1/systemone"), uri));
+    }
+
+    /// <summary>
+    /// A custom endpoint is a complete request URI, not a domain to which the runner appends a path.
+    /// </summary>
+    [Fact]
+    public async Task Execute_WithCustomEndpoint_PreservesPathAndQuery()
+    {
+        var destinations = new List<Uri>();
+        using var client = CreateRecordingClient(destinations);
+        var uri = new Uri("https://proxy.example.test:8443/custom/systemone?version=2");
+        var runner = CreateRunner(client).WithEndpoint((SystemOneEndpoint)uri);
+
+        await runner.Execute(CreateRequest(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(uri, Assert.Single(destinations));
+    }
+
+    /// <summary>
+    /// The default endpoint receives an authenticated JSON request and its successful response supplies named answers and usage.
     /// </summary>
     [Fact]
     public async Task Execute_Success_SubmitsRequestAndReturnsNamedAnswersAndUsage()
@@ -346,6 +385,7 @@ public class JevRunnerTest
             return httpResponse;
         }));
         var runner = CreateRunner(client);
+        Assert.Equal(JevEndpoints.DefaultEndpoint, runner.Endpoint);
         var request = new Request("request state", JevModel.Latest)
         {
             Questions =
@@ -482,6 +522,22 @@ public class JevRunnerTest
                 RequestMessage = message;
         }
     }
+
+    /// <summary>
+    /// Records request destinations and returns a successful response without network access.
+    /// </summary>
+    /// <param name="destinations">Receives the request URIs in submission order.</param>
+    private static HttpClient CreateRecordingClient(List<Uri> destinations) =>
+        new(new FakeHttpMessageHandler((message, _) =>
+        {
+            destinations.Add(Assert.IsType<Uri>(message.RequestUri));
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"answers":{},"usage":{"input_tokens":1,"output_tokens":0}}""",
+                    Encoding.UTF8, "application/json")
+            });
+        }));
 
     private static JevRunner CreateRunner(HttpClient client) =>
         new(new JevOptions("test-api-key"), client, NullLogger<JevRunner>.Instance);

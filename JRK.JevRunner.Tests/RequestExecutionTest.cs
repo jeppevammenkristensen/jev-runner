@@ -208,6 +208,8 @@ public class RequestExecutionTest
     [InlineData(JevVersions.Version1_13_0, false)]
     [InlineData(JevVersions.Version1_14_0, false)]
     [InlineData(JevVersions.Version1_14_0, true)]
+    [InlineData(JevVersions.Version1_16_0, false)]
+    [InlineData(JevVersions.Version1_16_0, true)]
     [InlineData(null, false)]
     [InlineData(null, true)]
     public async Task Execute_StrictValidRequest_PreservesExplicitModelOrUsesLatest(string? model, bool box)

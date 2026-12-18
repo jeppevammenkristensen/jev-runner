@@ -112,10 +112,10 @@ public class FilePathAsset : IImageStreamAsset
     }
 
     /// <summary>Gets the sharing permissions. Defaults to <c>FileShare.Read</c> to allow concurrent readers.</summary>
-    public FileShare FileShare { get; private set; } = System.IO.FileShare.Read;
+    public FileShare FileShare { get; private set; } = FileShare.Read;
 
     /// <summary>Gets the access permissions. Defaults to <c>FileAccess.Read</c> for reading image data.</summary>
-    public FileAccess FileAccess { get; private set; } = System.IO.FileAccess.Read;
+    public FileAccess FileAccess { get; private set; } = FileAccess.Read;
 
     /// <summary>Gets the file mode. Defaults to <c>FileMode.Open</c> to open an existing file without creating or truncating it.</summary>
     public FileMode Mode { get; private set; } = FileMode.Open;

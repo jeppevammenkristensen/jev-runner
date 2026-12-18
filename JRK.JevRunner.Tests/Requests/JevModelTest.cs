@@ -14,11 +14,13 @@ public class JevModelTest
         Assert.Equal("jev-preview", JevVersions.Preview);
         Assert.Equal("jev-1.13.0", JevVersions.Version1_13_0);
         Assert.Equal("jev-1.14.0", JevVersions.Version1_14_0);
+        Assert.Equal("jev-1.16.0", JevVersions.Version1_16_0);
         Assert.Equal(JevVersions.Latest, JevModel.Latest.Model);
         Assert.Equal(JevVersions.Preview, JevModel.Preview.Model);
         Assert.Equal(JevVersions.Version1_13_0, JevModel.Version1_13_0.Model);
         Assert.Equal(JevVersions.Version1_14_0, JevModel.Version1_14_0.Model);
-        Assert.Equal(4, JevVersions.Versions.Count);
+        Assert.Equal(JevVersions.Version1_16_0, JevModel.Version1_16_0.Model);
+        Assert.Equal(5, JevVersions.Versions.Count);
     }
 
     /// <summary>Only the documented identifiers are known; aliases are not resolved to pinned versions.</summary>
@@ -27,6 +29,7 @@ public class JevModelTest
     [InlineData(JevVersions.Preview, false, true, true)]
     [InlineData(JevVersions.Version1_13_0, false, false, true)]
     [InlineData(JevVersions.Version1_14_0, false, false, true)]
+    [InlineData(JevVersions.Version1_16_0, false, false, true)]
     [InlineData("jev-future", false, false, false)]
     [InlineData("JEV-LATEST", false, false, false)]
     [InlineData("", false, false, false)]

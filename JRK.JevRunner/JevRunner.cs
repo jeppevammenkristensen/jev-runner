@@ -10,12 +10,29 @@ using Microsoft.Extensions.Logging;
 
 namespace JRK.JevRunner;
 
-
 /// <summary>
 /// Submits requests to the TypeSafe System One API and parses their named answers.
 /// </summary>
 public partial class JevRunner : IJevRunner
 {
+    /// <summary>
+    /// The <see cref="SystemOneEndpoint"/> to use when querying jev
+    /// </summary>
+    /// <remarks>This defaults to JevEndPoints.DefaultEndpoint </remarks>
+    public SystemOneEndpoint Endpoint { get; private set; } = JevEndpoints.DefaultEndpoint;
+
+    /// <summary>
+    /// Replace the endpoint
+    /// </summary>
+    /// <param name="endpoint"></param>
+    /// <returns>A modifed version of the JevRunner with the Endpoint set</returns>
+    /// <remarks>You can use <see cref="JevEndpoints"/> for known SystemOneEndPoints</remarks>
+    public JevRunner WithEndpoint(SystemOneEndpoint endpoint)
+    {
+        Endpoint = endpoint;
+        return this;
+    }
+
     /// <summary>
     /// Keeps backtick references readable in standalone JSON payloads, which are not embedded in HTML.
     /// </summary>
@@ -102,11 +119,11 @@ public partial class JevRunner : IJevRunner
         
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
-            "https://api.typesafe.ai/v1/systemone");
+            Endpoint);
         message.Content = CreateRequestContent(request, json);
 
         message.Headers.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue(
+            new AuthenticationHeaderValue(
                 "Bearer", _options.ApiKey);
 
         // I have a theory that in later versions of TypeSafe. This check will not be required.

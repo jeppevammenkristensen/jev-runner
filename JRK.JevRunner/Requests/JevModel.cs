@@ -42,10 +42,14 @@ public record JevModel(string Model)
     public static JevModel Version1_13_0 => new(JevVersions.Version1_13_0);
     
     /// <summary>
-    /// Specific model for 1.14.0. This model is required for Box questions
+    /// Gets the pinned Jev 1.14.0 model, the first version to support Box questions.
     /// </summary>
-    /// <remarks>This adds support for the Box Question </remarks>
     public static JevModel Version1_14_0 => new(JevVersions.Version1_14_0);
+
+    /// <summary>
+    /// Gets the pinned Jev 1.16.0 long-term support model, which supports Box questions.
+    /// </summary>
+    public static JevModel Version1_16_0 => new(JevVersions.Version1_16_0);
 
     /// <summary>
     /// Gets the preview model
