@@ -17,6 +17,11 @@ public partial class GuessQuery
 {
     private static readonly StatePath CurrentQuestionPath = new(nameof(GuessQueryState.CurrentQuestion));
     private static readonly StatePath AnimalToGuessPath = new(nameof(GuessQueryState.AnimalToGuess));
+
+    /// <summary>
+    /// This will overwrite the JevModel
+    /// </summary>
+    private JevModel JevModel { get; } = JevModel.Version1_16_0;
     
     /// <summary>Creates a turn using the hidden animal and the player's latest input as shared context.</summary>
     public GuessQuery(GuessQueryState queryState)
