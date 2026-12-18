@@ -17,6 +17,28 @@ namespace JRK.JevRunner.Tests;
 /// <summary>Verifies 0.7 request validation, model selection, logging, and request-scoped feature headers without network access.</summary>
 public class RequestExecutionTest
 {
+    /// <summary>
+    /// Verifies that the debug message shows the full configured endpoint URL used for the request.
+    /// </summary>
+    [Fact]
+    public async Task Execute_LogsConfiguredEndpointUrl()
+    {
+        const string endpointUrl = "https://example.test/system-one/query?region=test";
+        var logger = new RecordingLogger();
+        using var client = new HttpClient(new StubHandler(message =>
+        {
+            Assert.Equal(new Uri(endpointUrl), message.RequestUri);
+            return Success();
+        }));
+        var runner = CreateRunner(client, logger).WithEndpoint(new SystemOneEndpoint(new Uri(endpointUrl)));
+
+        await runner.Execute(new Request("state"), TestContext.Current.CancellationToken);
+
+        var log = Assert.Single(logger.Entries, entry => entry.Properties.ContainsKey("EndPoint"));
+        Assert.Equal(LogLevel.Debug, log.Level);
+        Assert.Equal($"Using {endpointUrl}", log.Message);
+    }
+
     /// <summary>Header diagnostics include effective feature, default, and content headers without exposing credentials.</summary>
     [Theory]
     [InlineData(false, false)]

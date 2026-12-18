@@ -54,15 +54,18 @@ or `WithLoggerFactory` call.
 For dependency injection or a custom HTTP pipeline, use the public constructor
 with `JevOptions`, `HttpClient`, and `ILogger<JevRunner>`.
 
-At debug level, the runner logs the request JSON and a snapshot of outgoing
-headers immediately before sending. The snapshot includes client-default,
+At debug level, the runner logs the configured System One endpoint as
+`Using <endpoint URL>`, along with the request JSON and a snapshot of outgoing
+headers before sending. The endpoint URL includes the path and query string of
+a custom endpoint. The header snapshot includes client-default,
 request-specific, and content headers, with request-specific values overriding
 defaults. It does not include headers added later by handlers or the transport.
 `Authorization`, `Proxy-Authorization`, `Cookie`, `JevToken`, and `X-Api-Key`
 values are replaced with `[REDACTED]`; occurrences of the configured API key in
 other header values are also redacted before entering the logging pipeline.
-The actual HTTP headers are unchanged. Request JSON logging is not redacted:
-avoid placing secrets in request state or instructions.
+The actual HTTP headers are unchanged. The endpoint URL and request JSON are
+not redacted: avoid placing secrets in custom endpoint URLs, request state,
+or instructions when debug logging is enabled.
 
 **Migration:** `request.Execute(apiKey, loggerFactory)` now takes an
 `ILoggerFactory` instead of a typed logger. To retain an existing typed logger:

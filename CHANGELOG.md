@@ -7,6 +7,7 @@
 ### Added
 
 - Jev 1.16.0 long-term support model: pin it with `JevModel.Version1_16_0`. Strict validation recognizes it, including for Box questions, and the default remains `jev-latest`.
+- Debug logging reports the configured System One endpoint before sending each request, including the path and query string of a custom endpoint.
 - `Instruction` and `InstructionWithState<TState>` compose reusable instructions with `GetInstructionPath`, `GetStatePath`, and `FormatInstruction` for automatic backtick quoting.
 - Typed `StateExtensions.GetPath` selectors build property and constant array paths without evaluating the selector, including root arrays.
 - `QuestionDefinition` factories create Noul, Box, Choice, and Score definitions, with interpolation-preserving `*Interpolated` variants.
