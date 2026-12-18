@@ -72,6 +72,30 @@ var runner = JevRunner.Init(apiKey).WithLogger(logger);
 var response = await runner.Execute(request, cancellationToken);
 ```
 
+## System One endpoints
+
+The runner defaults to `JevEndpoints.DefaultEndpoint`
+(`https://api.typesafe.ai/v1/systemone`). To use the TypeSafe US-only endpoint
+(`https://api.us.typesafe.ai/v1/systemone`), configure the runner at initialization:
+
+```csharp
+var runner = JevRunner.Init(apiKey).WithEndpoint(JevEndpoints.UsOnlyEndpoint);
+```
+
+For a custom deployment or proxy, pass the full request URL as a
+`SystemOneEndpoint`. The runner preserves the path and query string rather than
+appending `/v1/systemone`:
+
+```csharp
+var runner = JevRunner.Init(apiKey).WithEndpoint(
+    new SystemOneEndpoint(new Uri("https://proxy.example.com/custom/systemone")));
+```
+
+`WithEndpoint` changes the destination of subsequent requests on the same runner.
+Read `runner.Endpoint` to see the current setting, or pass
+`JevEndpoints.DefaultEndpoint` to restore the default. Use only a trusted custom
+endpoint: it receives your API key and request data.
+
 ## Reference properties in instructions
 
 Use `state.GetPath(s => s.Items[0].Name)` to build a reference from a property
@@ -140,9 +164,12 @@ Requests without an explicit model use `JevModel.Latest`, including requests wit
 Box questions. An explicitly supplied model is never overridden. Box questions
 require `jev-1.14.0` or later; `JevModel.Preview` remains available as an explicit choice.
 
-`JevVersions` provides `Latest`, `Preview`, `Version1_13_0`, and `Version1_14_0`
-string constants and the known-version list `Versions`. Inspect a `JevModel` with
-`IsLatest`, `IsPreview`, `IsKnownVersion`, or `IsVersion(version)`.
+Use `JevModel.Version1_16_0` to pin TypeSafe's [Jev 1.16.0 long-term support
+model](https://typesafe.ai/blog/jev-1-16) instead of following a rolling alias.
+`JevVersions` provides the corresponding string constants (`Latest`, `Preview`,
+`Version1_13_0`, `Version1_14_0`, and `Version1_16_0`) and the known-version list
+`Versions`. Inspect a `JevModel` with `IsLatest`, `IsPreview`, `IsKnownVersion`,
+or `IsVersion(version)`.
 
 `Request.StrictValidation` defaults to `false`. Before sending a request, the
 runner logs a warning for an unknown model identifier or for Box questions using
@@ -150,7 +177,7 @@ runner logs a warning for an unknown model identifier or for Box questions using
 `InvalidOperationException` for either condition before any HTTP request:
 
 ```csharp
-var request = new Request("Application state", JevModel.Latest)
+var request = new Request("Application state", JevModel.Version1_16_0)
 {
     StrictValidation = true
 };

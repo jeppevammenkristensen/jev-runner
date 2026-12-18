@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Added
 
+- Jev 1.16.0 long-term support model: pin it with `JevModel.Version1_16_0`. Strict validation recognizes it, including for Box questions, and the default remains `jev-latest`.
 - `Instruction` and `InstructionWithState<TState>` compose reusable instructions with `GetInstructionPath`, `GetStatePath`, and `FormatInstruction` for automatic backtick quoting.
 - Typed `StateExtensions.GetPath` selectors build property and constant array paths without evaluating the selector, including root arrays.
 - `QuestionDefinition` factories create Noul, Box, Choice, and Score definitions, with interpolation-preserving `*Interpolated` variants.

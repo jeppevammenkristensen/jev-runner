@@ -12,10 +12,9 @@
     <Description>.NET client for Jev and the TypeSafe System One API that supports an approach using source generators.</Description>
     <PackageTags>jev;typesafe;ai;system-one;api-client;dotnet;source-generators</PackageTags>
     <PackageProjectUrl>https://github.com/jeppevammenkristensen/jev-runner</PackageProjectUrl>
-    <PackageReleaseNotes>Reusable instructions, typed state paths, and question factories
-- Compose instructions with Instruction and InstructionWithState using GetInstructionPath, GetStatePath, and FormatInstruction for automatic backtick quoting.
-- Build property and constant array paths from typed selectors without reading values, including for root arrays.
-- Create Noul, Box, Choice, and Score definitions with QuestionDefinition factories; use the Interpolated variants to preserve reference arguments.
+    <PackageReleaseNotes>Jev 1.16.0 long-term support, reusable instructions, typed state paths, and question factories
+    - Pin the Jev 1.16.0 model with JevModel.Version1_16_0. Strict validation accepts it for Box questions. The default remains jev-latest.
+    - Select the US-only System One endpoint with JevRunner.WithEndpoint(JevEndpoints.UsOnlyEndpoint), or pass a SystemOneEndpoint with a full custom URL. The default remains https://api.typesafe.ai/v1/systemone.
     </PackageReleaseNotes>
     <RepositoryUrl>https://github.com/jeppevammenkristensen/jev-runner</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
