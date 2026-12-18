@@ -10,6 +10,7 @@
   <PropertyGroup>    
     <IsPackable>false</IsPackable>
     <VersionPrefix>0.10.0</VersionPrefix>
-    <VersionSuffix Condition="'$(Configuration)' == 'Debug'">dev-02</VersionSuffix>    
+    <!-- Provides a mechanism to add prerelease flags when building the nuget packages for local testing -->
+    <VersionSuffix Condition="'$(Configuration)' == 'Debug'">dev-04</VersionSuffix>    
   </PropertyGroup>
 </Project> 

@@ -117,6 +117,8 @@ public partial class JevRunner : IJevRunner
         var json = JsonTranslator.CreateRequestJson(request).ToJsonString(RequestJsonOptions);
         LogRequestJsonRequestjson(json);
         
+        _logger.LogDebug("Using {EndPoint}", Endpoint);
+        
         using var message = new HttpRequestMessage(
             HttpMethod.Post,
             Endpoint);

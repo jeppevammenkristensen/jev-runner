@@ -15,6 +15,7 @@
     <PackageReleaseNotes>Jev 1.16.0 long-term support, reusable instructions, typed state paths, and question factories
     - Pin the Jev 1.16.0 model with JevModel.Version1_16_0. Strict validation accepts it for Box questions. The default remains jev-latest.
     - Select the US-only System One endpoint with JevRunner.WithEndpoint(JevEndpoints.UsOnlyEndpoint), or pass a SystemOneEndpoint with a full custom URL. The default remains https://api.typesafe.ai/v1/systemone.
+    - Debug logging reports the configured System One endpoint URL before sending each request. Custom endpoint paths and query strings are logged without redaction.
     </PackageReleaseNotes>
     <RepositoryUrl>https://github.com/jeppevammenkristensen/jev-runner</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
